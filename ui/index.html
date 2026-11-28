@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HiddenGem Control</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="shell">
+    <!-- Compact Floating Pill -->
+    <div class="pill">
+      <div class="drag-handle" data-tauri-drag-region title="Drag Control Bar">
+        <span class="gem-dot"></span>
+        <span class="brand" data-tauri-drag-region>HG</span>
+      </div>
+
+      <button id="btn-mode" class="btn mode-whitelist" title="Switch Whitelist / Blacklist (Ctrl+Shift+W)">
+        Whitelist
+      </button>
+
+      <button id="btn-apps" class="btn" title="Pick Allowed / Hidden Apps">
+        Apps <span id="counts" class="badge">0/0</span>
+      </button>
+
+      <button id="btn-cursor" class="btn" title="Cycle Mouse Mode (Ctrl+Shift+M)">
+        🖱 Smart Freeze
+      </button>
+
+      <button id="btn-freeze" class="btn" title="Freeze Presenter Frame (Ctrl+Shift+F)">
+        ⏸
+      </button>
+
+      <button id="btn-settings" class="btn icon-btn" title="Display, Taskbar & Hotkeys">
+        ⚙
+      </button>
+
+      <button id="btn-hide-bar" class="btn icon-btn" title="Hide Bar (Ctrl+Shift+B to summon)">
+        ✕
+      </button>
+    </div>
+
+    <!-- Toast Banner -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Expandable Apps Drawer -->
+    <div id="drawer-apps" class="drawer hidden">
+      <div class="drawer-header">
+        <input id="search-input" type="text" placeholder="Filter windows or apps..." />
+        <button id="btn-prev-hidden" class="btn small" title="Previous Hidden App (Ctrl+Alt+Left)">◀</button>
+        <button id="btn-next-hidden" class="btn small" title="Next Hidden App (Ctrl+Alt+Right)">▶</button>
+        <button id="btn-unhide-all" class="btn small accent" title="Unhide All (Ctrl+Shift+U)">Unhide All</button>
+      </div>
+      <div class="hint" id="mode-hint">
+        Whitelist (Fail-Closed): Check ONLY the windows you want clients to see.
+      </div>
+      <div id="window-list" class="window-list"></div>
+    </div>
+
+    <!-- Expandable Settings & Hotkeys Drawer -->
+    <div id="drawer-settings" class="drawer hidden">
+      <div class="section">
+        <label>Capture Monitor (Source)</label>
+        <select id="select-target-monitor"></select>
+      </div>
+      <div class="section">
+        <label>Full-Screen Stage Monitor (for "Share Entire Screen")</label>
+        <select id="select-stage-monitor"></select>
+      </div>
+      <div class="section row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-taskbar" checked />
+          Hide hidden apps from Windows Taskbar
+        </label>
+      </div>
+      <div class="section row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-protect" checked />
+          Hide Control Bar from Screen Capture
+        </label>
+      </div>
+      <div class="section row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-presenter" checked />
+          Show Presenter Window
+        </label>
+        <button id="btn-quit" class="btn small danger">Quit &amp; Restore</button>
+      </div>
+
+      <div class="hotkeys">
+        <div class="hk-title">Global Hotkeys</div>
+        <div class="hk-grid">
+          <span><kbd>Ctrl+Shift+H</kbd> Hide/Unhide active</span>
+          <span><kbd>Ctrl+Shift+U</kbd> Unhide all apps</span>
+          <span><kbd>Ctrl+Alt+◀/▶</kbd> Switch hidden apps</span>
+          <span><kbd>Ctrl+Shift+M</kbd> Cycle cursor mode</span>
+          <span><kbd>Ctrl+Alt+M</kbd> Quick unhide mouse</span>
+          <span><kbd>Ctrl+Shift+F</kbd> Freeze Presenter</span>
+          <span><kbd>Ctrl+Shift+W</kbd> Whitelist / Blacklist</span>
+          <span><kbd>Ctrl+Shift+B</kbd> Show/Hide this bar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

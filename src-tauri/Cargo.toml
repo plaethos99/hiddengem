@@ -1,0 +1,24 @@
+[package]
+name = "hiddengem"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "hiddengem_lib"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+hiddengem-core = { path = "../crates/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-global-shortcut = "2"
+
+[target.'cfg(windows)'.dependencies]
+hiddengem-capture-win = { path = "../crates/capture-win" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+hiddengem-capture-mac = { path = "../crates/capture-mac" }

@@ -1,0 +1,16 @@
+# Rust / Cargo
+/target/
+**/target/
+Cargo.lock
+
+# Node / Web
+node_modules/
+dist/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

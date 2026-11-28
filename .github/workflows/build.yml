@@ -1,0 +1,95 @@
+name: Build Portable Windows & macOS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-core:
+    name: Unit Tests (hiddengem-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p hiddengem-core
+
+  build-windows:
+    name: Build Portable Windows .exe (x64)
+    runs-on: windows-latest
+    needs: test-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release portable binary
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Stage portable exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          Copy-Item target/release/hiddengem.exe dist-win/HiddenGem-portable-x64.exe
+          Get-Item dist-win/HiddenGem-portable-x64.exe | Select-Object Name, Length
+
+      - name: Upload Windows Portable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HiddenGem-Windows-Portable-x64
+          path: dist-win/HiddenGem-portable-x64.exe
+
+  build-macos:
+    name: Build macOS .app (arm64)
+    runs-on: macos-14
+    needs: test-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Package HiddenGem.app bundle
+        run: |
+          APP_DIR="dist-mac/HiddenGem.app"
+          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
+          cp target/release/hiddengem "$APP_DIR/Contents/MacOS/HiddenGem"
+          chmod +x "$APP_DIR/Contents/MacOS/HiddenGem"
+          cp src-tauri/icons/128x128.png "$APP_DIR/Contents/Resources/icon.png"
+          cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>HiddenGem</string>
+            <key>CFBundleDisplayName</key>
+            <string>HiddenGem</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.hiddengem.presenter</string>
+            <key>CFBundleVersion</key>
+            <string>0.1.0</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleExecutable</key>
+            <string>HiddenGem</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>13.0</string>
+            <key>LSUIElement</key>
+            <true/>
+            <key>NSScreenCaptureUsageDescription</key>
+            <string>HiddenGem uses ScreenCaptureKit to composite only your approved windows into the Presenter Window.</string>
+          </dict>
+          </plist>
+          EOF
+          cd dist-mac && zip -r HiddenGem-macOS-arm64.zip HiddenGem.app
+
+      - name: Upload macOS .app Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HiddenGem-macOS-arm64
+          path: dist-mac/HiddenGem-macOS-arm64.zip
