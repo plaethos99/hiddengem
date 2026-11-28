@@ -17,6 +17,7 @@ final class PresenterBridge: NSObject, SCStreamOutput {
     private var stream: SCStream?
     private var lastAllowedIds: [UInt64] = []
     private var lastDisplayId: UInt32 = CGMainDisplayID()
+    private var lastShowDesktop: Bool = true
     private var isFrozen: Bool = false
     private let videoQueue = DispatchQueue(label: "com.hiddengem.sckit.video", qos: .userInteractive)
 
@@ -101,7 +102,8 @@ final class PresenterBridge: NSObject, SCStreamOutput {
         cursorX: Int32,
         cursorY: Int32,
         cursorVisible: Bool,
-        frozen: Bool
+        frozen: Bool,
+        showDesktop: Bool
     ) {
         self.isFrozen = frozen
 
@@ -124,14 +126,15 @@ final class PresenterBridge: NSObject, SCStreamOutput {
 
         if frozen { return }
 
-        if allowedIds != lastAllowedIds || displayId != lastDisplayId || stream == nil {
+        if allowedIds != lastAllowedIds || displayId != lastDisplayId || showDesktop != lastShowDesktop || stream == nil {
             lastAllowedIds = allowedIds
             lastDisplayId = displayId
-            rebuildStream(displayId: displayId, allowedIds: Set(allowedIds))
+            lastShowDesktop = showDesktop
+            rebuildStream(displayId: displayId, allowedIds: Set(allowedIds), showDesktop: showDesktop)
         }
     }
 
-    private func rebuildStream(displayId: UInt32, allowedIds: Set<UInt64>) {
+    private func rebuildStream(displayId: UInt32, allowedIds: Set<UInt64>, showDesktop: Bool) {
         Task {
             do {
                 let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -139,12 +142,24 @@ final class PresenterBridge: NSObject, SCStreamOutput {
                     return
                 }
                 let selfPid = ProcessInfo.processInfo.processIdentifier
-                let includedWindows = content.windows.filter { win in
-                    let isSelf = win.owningApplication?.processID == selfPid
-                    return !isSelf && allowedIds.contains(UInt64(win.windowID))
-                }
 
-                let filter = SCContentFilter(display: display, including: includedWindows)
+                let filter: SCContentFilter
+                if showDesktop {
+                    // Exclude all non-allowed normal app windows + self windows, keeping real desktop wallpaper & icons!
+                    let excludedWindows = content.windows.filter { win in
+                        let isSelf = win.owningApplication?.processID == selfPid
+                        if isSelf { return true }
+                        if win.windowLayer != 0 { return false }
+                        return !allowedIds.contains(UInt64(win.windowID))
+                    }
+                    filter = SCContentFilter(display: display, excludingWindows: excludedWindows)
+                } else {
+                    let includedWindows = content.windows.filter { win in
+                        let isSelf = win.owningApplication?.processID == selfPid
+                        return !isSelf && allowedIds.contains(UInt64(win.windowID))
+                    }
+                    filter = SCContentFilter(display: display, including: includedWindows)
+                }
                 let cfg = SCStreamConfiguration()
                 cfg.width = Int(display.width)
                 cfg.height = Int(display.height)
@@ -223,7 +238,8 @@ public func hg_mac_update_frame(
     _ cursorX: Int32,
     _ cursorY: Int32,
     _ cursorVisible: Bool,
-    _ frozen: Bool
+    _ frozen: Bool,
+    _ showDesktop: Bool
 ) {
     if #available(macOS 13.0, *) {
         var ids: [UInt64] = []
@@ -240,7 +256,8 @@ public func hg_mac_update_frame(
             cursorX: cursorX,
             cursorY: cursorY,
             cursorVisible: cursorVisible,
-            frozen: frozen
+            frozen: frozen,
+            showDesktop: showDesktop
         )
     }
 }

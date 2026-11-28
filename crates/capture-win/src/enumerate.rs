@@ -1,7 +1,7 @@
 use hiddengem_core::{CursorSample, MonitorInfo, Point, Rect, WindowInfo};
 use std::ffi::c_void;
 use std::mem::size_of;
-use windows::core::PWSTR;
+use windows::core::{w, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, BOOL, FALSE, HWND, LPARAM, RECT, TRUE};
 use windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
@@ -13,10 +13,10 @@ use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, EnumWindows, GetCursorInfo, GetForegroundWindow, GetWindowLongW,
-    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
-    IsWindowVisible, SetForegroundWindow, ShowWindow, CURSORINFO, CURSOR_SHOWING, GWL_EXSTYLE,
-    SW_RESTORE, WS_EX_TOOLWINDOW,
+    BringWindowToTop, EnumWindows, FindWindowExW, FindWindowW, GetCursorInfo, GetForegroundWindow,
+    GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+    IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, CURSORINFO, CURSOR_SHOWING,
+    GWL_EXSTYLE, SW_RESTORE, WS_EX_TOOLWINDOW,
 };
 
 struct EnumState {
@@ -243,5 +243,71 @@ pub fn sample_cursor_win() -> CursorSample {
         } else {
             CursorSample::default()
         }
+    }
+}
+
+/// Locate the Windows desktop shell window (wallpaper + desktop icons).
+/// Checks `WorkerW` hosting `SHELLDLL_DefView` first, falling back to `Progman`.
+pub fn find_desktop_window_win() -> Option<(u64, Rect)> {
+    unsafe {
+        let mut found: HWND = HWND::default();
+        let _ = EnumWindows(
+            Some(find_workerw_proc),
+            LPARAM(&mut found as *mut HWND as isize),
+        );
+        if found.0.is_null() {
+            if let Ok(progman) = FindWindowW(w!("Progman"), None) {
+                found = progman;
+            }
+        }
+        if found.0.is_null() {
+            return None;
+        }
+        let mut r = RECT::default();
+        if GetWindowRect(found, &mut r).is_ok() {
+            Some((
+                found.0 as isize as u64,
+                Rect {
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                },
+            ))
+        } else {
+            None
+        }
+    }
+}
+
+unsafe extern "system" fn find_workerw_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    if let Ok(def_view) = FindWindowExW(hwnd, None, w!("SHELLDLL_DefView"), None) {
+        if !def_view.0.is_null() {
+            let out = &mut *(lparam.0 as *mut HWND);
+            *out = hwnd;
+            return FALSE;
+        }
+    }
+    TRUE
+}
+
+/// Locate the primary Windows Taskbar window (`Shell_TrayWnd`).
+pub fn find_taskbar_window_win() -> Option<(u64, Rect)> {
+    unsafe {
+        let hwnd = FindWindowW(w!("Shell_TrayWnd"), None).ok()?;
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut r = RECT::default();
+        GetWindowRect(hwnd, &mut r).ok()?;
+        Some((
+            hwnd.0 as isize as u64,
+            Rect {
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+            },
+        ))
     }
 }

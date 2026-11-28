@@ -79,6 +79,10 @@ pub struct AppConfig {
     pub hide_hidden_from_taskbar: bool,
     /// Protect our own Control Bar from screen capture (WDA_EXCLUDEFROMCAPTURE / sharingType = .none).
     pub protect_control_bar: bool,
+    /// Show the real OS desktop (wallpaper + desktop icons) underneath allowed windows.
+    pub show_desktop: bool,
+    /// Optionally composite the Windows Taskbar on the Presenter canvas.
+    pub show_taskbar: bool,
     /// Background clear color [R, G, B] in 0.0..=1.0 for the Presenter canvas.
     pub backdrop_rgb: [f32; 3],
 }
@@ -111,6 +115,8 @@ impl Default for AppConfig {
             stage_monitor_id: None,
             hide_hidden_from_taskbar: true,
             protect_control_bar: true,
+            show_desktop: true,
+            show_taskbar: false,
             backdrop_rgb: [0.09, 0.10, 0.12],
         }
     }

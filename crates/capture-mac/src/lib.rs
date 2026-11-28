@@ -21,6 +21,7 @@ mod backend {
             cursor_y: i32,
             cursor_visible: bool,
             frozen: bool,
+            show_desktop: bool,
         );
         fn hg_mac_enumerate_windows_json() -> *mut c_char;
         fn hg_mac_enumerate_monitors_json() -> *mut c_char;
@@ -125,6 +126,8 @@ mod backend {
             cursor_render: Option<Point>,
             _backdrop_rgb: [f32; 3],
             frozen: bool,
+            show_desktop: bool,
+            _show_taskbar: bool,
         ) {
             let ids: Vec<u64> = visible_windows_back_to_front.iter().map(|w| w.id).collect();
             let (cx, cy, cvis) = match cursor_render {
@@ -144,6 +147,7 @@ mod backend {
                     cy,
                     cvis,
                     frozen,
+                    show_desktop,
                 );
             }
             self.last_windows = visible_windows_back_to_front.to_vec();

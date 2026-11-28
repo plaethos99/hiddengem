@@ -75,8 +75,8 @@ impl SmartCursorEngine {
             }
         }
 
-        // Bare desktop (no window under cursor)
-        matches!(config.mode, crate::config::VisibilityMode::Blacklist)
+        // Bare desktop (no window under cursor): show cursor if desktop is visible or in Blacklist mode
+        config.show_desktop || matches!(config.mode, crate::config::VisibilityMode::Blacklist)
     }
 }
 

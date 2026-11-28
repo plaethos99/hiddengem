@@ -27,6 +27,8 @@ const el = {
   btnUnhideAll: document.getElementById("btn-unhide-all"),
   selectTargetMonitor: document.getElementById("select-target-monitor"),
   selectStageMonitor: document.getElementById("select-stage-monitor"),
+  chkDesktop: document.getElementById("chk-desktop"),
+  chkShowTaskbar: document.getElementById("chk-show-taskbar"),
   chkTaskbar: document.getElementById("chk-taskbar"),
   chkProtect: document.getElementById("chk-protect"),
   chkPresenter: document.getElementById("chk-presenter"),
@@ -93,6 +95,8 @@ function render(snapshot) {
   el.btnFreeze.classList.toggle("frozen", cfg.frozen);
 
   // Settings checkboxes
+  el.chkDesktop.checked = cfg.show_desktop;
+  el.chkShowTaskbar.checked = cfg.show_taskbar;
   el.chkTaskbar.checked = cfg.hide_hidden_from_taskbar;
   el.chkProtect.checked = cfg.protect_control_bar;
   el.chkPresenter.checked = snapshot.presenter_visible;
@@ -211,6 +215,14 @@ el.selectTargetMonitor.addEventListener("change", async () => {
 el.selectStageMonitor.addEventListener("change", async () => {
   const val = el.selectStageMonitor.value ? Number(el.selectStageMonitor.value) : null;
   render(await invoke("set_stage_monitor", { monitorId: val }));
+});
+
+el.chkDesktop.addEventListener("change", async () => {
+  render(await invoke("set_show_desktop", { enabled: el.chkDesktop.checked }));
+});
+
+el.chkShowTaskbar.addEventListener("change", async () => {
+  render(await invoke("set_show_taskbar", { enabled: el.chkShowTaskbar.checked }));
 });
 
 el.chkTaskbar.addEventListener("change", async () => {

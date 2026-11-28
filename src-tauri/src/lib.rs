@@ -256,6 +256,8 @@ fn spawn_capture_engine(
                     cursor_render,
                     cfg.backdrop_rgb,
                     cfg.frozen,
+                    cfg.show_desktop,
+                    cfg.show_taskbar,
                 );
 
                 let mut guard = shared.lock().unwrap();
@@ -365,6 +367,20 @@ fn set_stage_monitor(monitor_id: Option<u64>, state: State<'_, ManagedApp>) -> A
 fn set_hide_from_taskbar(enabled: bool, state: State<'_, ManagedApp>) -> AppSnapshot {
     let mut guard = state.shared.lock().unwrap();
     guard.config.hide_hidden_from_taskbar = enabled;
+    guard.snapshot()
+}
+
+#[tauri::command]
+fn set_show_desktop(enabled: bool, state: State<'_, ManagedApp>) -> AppSnapshot {
+    let mut guard = state.shared.lock().unwrap();
+    guard.config.show_desktop = enabled;
+    guard.snapshot()
+}
+
+#[tauri::command]
+fn set_show_taskbar(enabled: bool, state: State<'_, ManagedApp>) -> AppSnapshot {
+    let mut guard = state.shared.lock().unwrap();
+    guard.config.show_taskbar = enabled;
     guard.snapshot()
 }
 
@@ -497,6 +513,8 @@ pub fn run() {
             set_target_monitor,
             set_stage_monitor,
             set_hide_from_taskbar,
+            set_show_desktop,
+            set_show_taskbar,
             set_protect_control_bar,
             set_presenter_visible,
             quit_app,

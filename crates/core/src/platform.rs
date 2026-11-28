@@ -95,6 +95,7 @@ pub trait CaptureBackend {
 
     /// Render one frame of the Presenter Window.
     /// `visible_windows_back_to_front`: windows to composite in painter's order (bottom -> top).
+    #[allow(clippy::too_many_arguments)]
     fn render_frame(
         &mut self,
         target_monitor: &MonitorInfo,
@@ -102,6 +103,8 @@ pub trait CaptureBackend {
         cursor_render: Option<Point>,
         backdrop_rgb: [f32; 3],
         frozen: bool,
+        show_desktop: bool,
+        show_taskbar: bool,
     );
 
     /// Return the native window ID of the Presenter Window so it is always excluded from capture.

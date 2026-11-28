@@ -13,8 +13,8 @@ mod wgc;
 mod backend {
     use crate::compositor::D3D11Compositor;
     use crate::enumerate::{
-        enumerate_monitors_win, enumerate_windows_win, focus_window_win, foreground_window_win,
-        sample_cursor_win,
+        enumerate_monitors_win, enumerate_windows_win, find_desktop_window_win,
+        find_taskbar_window_win, focus_window_win, foreground_window_win, sample_cursor_win,
     };
     use crate::presenter::PresenterWindow;
     use crate::taskbar::TaskbarManager;
@@ -101,6 +101,8 @@ mod backend {
             cursor_render: Option<Point>,
             backdrop_rgb: [f32; 3],
             frozen: bool,
+            show_desktop: bool,
+            show_taskbar: bool,
         ) {
             self.presenter.pump_messages();
 
@@ -113,12 +115,42 @@ mod backend {
                 return;
             }
 
-            let active_ids: Vec<u64> = visible_windows_back_to_front.iter().map(|w| w.id).collect();
+            let desktop_win = if show_desktop {
+                find_desktop_window_win()
+            } else {
+                None
+            };
+            let taskbar_win = if show_taskbar {
+                find_taskbar_window_win()
+            } else {
+                None
+            };
+
+            let mut active_ids: Vec<u64> = Vec::with_capacity(visible_windows_back_to_front.len() + 2);
+            if let Some((id, _)) = desktop_win {
+                active_ids.push(id);
+            }
+            for w in visible_windows_back_to_front {
+                active_ids.push(w.id);
+            }
+            if let Some((id, _)) = taskbar_win {
+                active_ids.push(id);
+            }
+
             self.wgc_pool.sync_sessions(&active_ids);
             self.wgc_pool.poll_frames();
 
             self.compositor.begin_frame(backdrop_rgb);
 
+            // 1. Desktop wallpaper + desktop icons (bottom-most layer)
+            if let Some((desk_id, desk_bounds)) = desktop_win {
+                if let Some(srv) = self.wgc_pool.get_srv(desk_id) {
+                    self.compositor
+                        .draw_window_texture(srv, &desk_bounds, &target_monitor.bounds);
+                }
+            }
+
+            // 2. Allowed application windows in back-to-front Z-order
             for win in visible_windows_back_to_front {
                 if let Some(srv) = self.wgc_pool.get_srv(win.id) {
                     self.compositor
@@ -126,6 +158,15 @@ mod backend {
                 }
             }
 
+            // 3. Optional Windows Taskbar layer
+            if let Some((tb_id, tb_bounds)) = taskbar_win {
+                if let Some(srv) = self.wgc_pool.get_srv(tb_id) {
+                    self.compositor
+                        .draw_window_texture(srv, &tb_bounds, &target_monitor.bounds);
+                }
+            }
+
+            // 4. Smart cursor overlay
             if let Some(cursor_pos) = cursor_render {
                 self.compositor
                     .draw_cursor(cursor_pos, &target_monitor.bounds);
