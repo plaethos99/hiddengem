@@ -17,10 +17,13 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_TEXTURE_ADDRESS_CLAMP, D3D11_USAGE_DEFAULT, D3D11_VIEWPORT,
 };
 use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
-use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
+use windows::Win32::Graphics::Dxgi::Common::{
+    DXGI_ALPHA_MODE_IGNORE, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC,
+};
 use windows::Win32::Graphics::Dxgi::{
-    IDXGIDevice, IDXGIFactory2, IDXGISwapChain1, DXGI_ALPHA_MODE_IGNORE, DXGI_SCALING_STRETCH,
-    DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_EFFECT_FLIP_DISCARD, DXGI_USAGE_RENDER_TARGET_OUTPUT,
+    IDXGIDevice, IDXGIFactory2, IDXGISwapChain1, DXGI_PRESENT, DXGI_SCALING_STRETCH,
+    DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_CHAIN_FLAG, DXGI_SWAP_EFFECT_FLIP_DISCARD,
+    DXGI_USAGE_RENDER_TARGET_OUTPUT,
 };
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, SelectObject, BITMAPINFO,
@@ -204,7 +207,13 @@ impl D3D11Compositor {
         unsafe {
             self.context.OMSetRenderTargets(None, None);
             self.swap_chain
-                .ResizeBuffers(0, width, height, DXGI_FORMAT_B8G8R8A8_UNORM, 0)
+                .ResizeBuffers(
+                    0,
+                    width,
+                    height,
+                    DXGI_FORMAT_B8G8R8A8_UNORM,
+                    DXGI_SWAP_CHAIN_FLAG(0),
+                )
                 .map_err(|e| format!("ResizeBuffers failed: {e}"))?;
         }
         self.create_rtv()
@@ -296,13 +305,13 @@ impl D3D11Compositor {
 
     pub fn end_frame(&self) {
         unsafe {
-            let _ = self.swap_chain.Present(1, 0);
+            let _ = self.swap_chain.Present(1, DXGI_PRESENT(0));
         }
     }
 
     pub fn present_existing(&self) {
         unsafe {
-            let _ = self.swap_chain.Present(1, 0);
+            let _ = self.swap_chain.Present(1, DXGI_PRESENT(0));
         }
     }
 

@@ -41,7 +41,7 @@ jobs:
 
   build-macos:
     name: Build macOS .app (arm64)
-    runs-on: macos-14
+    runs-on: macos-latest
     needs: test-core
     steps:
       - uses: actions/checkout@v4

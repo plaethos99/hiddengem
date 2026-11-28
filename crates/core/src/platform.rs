@@ -64,7 +64,8 @@ pub struct CursorSample {
 }
 
 /// Platform-specific capture & presenter abstraction.
-pub trait CaptureBackend: Send {
+/// Constructed and owned on the dedicated capture thread.
+pub trait CaptureBackend {
     /// Enumerate all eligible top-level windows ordered front-to-back (`z_order = 0` is topmost).
     fn enumerate_windows(&self) -> Vec<WindowInfo>;
 
